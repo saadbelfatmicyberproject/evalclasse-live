@@ -172,15 +172,84 @@ export default function App() {
     if (profile.role === "student") await loadStudentData();
   }
 
-  async function drawRandomPresentation() {
-    setDrawLoading(true);
-    setActionError("");
-    const { error: rpcError } = await supabase.rpc("draw_random_presentation");
-    if (rpcError) setActionError(rpcError.message);
-    else await loadDashboard();
-    setDrawLoading(false);
+ async function drawRandomPresentation() {
+  setDrawLoading(true);
+  setActionError("");
+
+  const { error: rpcError } = await supabase.rpc(
+    "draw_random_presentation"
+  );
+
+  if (rpcError) {
+    setActionError(rpcError.message);
+  } else {
+    await loadDashboard();
   }
 
+  setDrawLoading(false);
+}
+
+async function acceptSelectedPresentation() {
+  setDrawLoading(true);
+  setActionError("");
+
+  const { error: rpcError } = await supabase.rpc(
+    "accept_selected_presentation"
+  );
+
+  if (rpcError) {
+    setActionError(rpcError.message);
+  } else {
+    await loadDashboard();
+  }
+
+  setDrawLoading(false);
+}
+
+async function rejectSelectedPresentation() {
+  setDrawLoading(true);
+  setActionError("");
+
+  const { data, error: rpcError } = await supabase.rpc(
+    "reject_selected_presentation"
+  );
+
+  if (rpcError) {
+    setActionError(rpcError.message);
+  } else {
+    await loadDashboard();
+
+    if (!data || data.length === 0) {
+      setActionError(
+        "Tous les autres candidats ont été refusés. Vous pouvez recommencer un nouveau tirage."
+      );
+    }
+  }
+
+  setDrawLoading(false);
+}
+
+async function skipPresentationCountdown() {
+  if (!currentPresentation) return;
+
+  setDrawLoading(true);
+  setActionError("");
+
+  const { error: rpcError } = await supabase.rpc(
+    "skip_presentation_countdown",
+    {
+      p_presentation_id: currentPresentation.id
+    }
+  );
+
+  if (rpcError) {
+    setActionError(rpcError.message);
+  } else {
+    await loadDashboard();
+  }
+
+  setDrawLoading(false);
+}
   async function finishPresentation(event) {
     event.preventDefault();
     setTeacherError("");
@@ -326,9 +395,13 @@ export default function App() {
     return () => clearInterval(id);
   }, []);
 
-  const currentPresentation = presentations.find(
-    (p) => p.status === "observing" || p.status === "active"
-  );
+ const selectedPresentation = presentations.find(
+  (p) => p.status === "selected" && !p.is_completed
+);
+
+const currentPresentation = presentations.find(
+  (p) => p.status === "observing" || p.status === "active"
+);
   const startAt = currentPresentation?.evaluations_starts_at
     ? new Date(currentPresentation.evaluations_starts_at).getTime()
     : null;
@@ -465,7 +538,53 @@ export default function App() {
       {dataError && <p style={{ color: "red" }}>{dataError}</p>}
       {actionError && <p style={{ color: "red" }}>{actionError}</p>}
 
-      {!currentPresentation && (
+     {!currentPresentation && !selectedPresentation && (
+      {selectedPresentation && (
+  <section style={panel}>
+    <h2>Confirmation du tirage au sort</h2>
+
+    <div style={{
+      padding: 22,
+      background: "#edf4ff",
+      borderRadius: 10,
+      textAlign: "center"
+    }}>
+      <h2>Un candidat a été sélectionné !</h2>
+
+      <h3>{selectedPresentation.title}</h3>
+
+      <p>
+        Voulez-vous accepter cette présentation ?
+      </p>
+
+      <div style={{
+        display: "flex",
+        justifyContent: "center",
+        gap: 12,
+        flexWrap: "wrap",
+        marginTop: 20
+      }}>
+        <button
+          onClick={acceptSelectedPresentation}
+          disabled={drawLoading}
+          style={{ ...button, background: "#16804a" }}
+        >
+          Accepter
+        </button>
+
+        <button
+          onClick={rejectSelectedPresentation}
+          disabled={drawLoading}
+          style={{ ...button, background: "#c0392b" }}
+        >
+          Refuser
+        </button>
+      </div>
+
+      {drawLoading && <p>Traitement en cours...</p>}
+    </div>
+  </section>
+)}
         <section style={panel}>
           <h2>Gestion des présentations</h2>
           <p>Aucune présentation n'est actuellement en cours. Vous pouvez lancer le prochain tirage.</p>
@@ -490,6 +609,19 @@ export default function App() {
               <h2>Temps d'observation</h2>
               <div style={{ fontSize: 48, fontWeight: 700, color: "#173b68", margin: "15px 0" }}>{countdown}</div>
               <p>À la fin des cinq minutes, les évaluations seront ouvertes.</p>
+              <button
+  onClick={skipPresentationCountdown}
+  disabled={drawLoading}
+  style={{
+    ...button,
+    background: "#16804a",
+    marginTop: 15
+  }}
+>
+  {drawLoading
+    ? "Ouverture en cours..."
+    : "Passer le compte à rebours"}
+</button>
             </div>
           )}
 
