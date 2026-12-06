@@ -538,8 +538,19 @@ const currentPresentation = presentations.find(
       {dataError && <p style={{ color: "red" }}>{dataError}</p>}
       {actionError && <p style={{ color: "red" }}>{actionError}</p>}
 
-     {!currentPresentation && !selectedPresentation && (
-      {selectedPresentation && (
+    {!currentPresentation && !selectedPresentation && (
+  <section style={panel}>
+    <h2>Gestion des présentations</h2>
+    <p>
+      Aucune présentation n'est actuellement en cours.
+      Vous pouvez lancer le prochain tirage.
+    </p>
+
+    {/* Conserve ici le bouton actuel de lancement du tirage */}
+  </section>
+)}
+
+{selectedPresentation && (
   <section style={panel}>
     <h2>Confirmation du tirage au sort</h2>
 
@@ -553,9 +564,7 @@ const currentPresentation = presentations.find(
 
       <h3>{selectedPresentation.title}</h3>
 
-      <p>
-        Voulez-vous accepter cette présentation ?
-      </p>
+      <p>Voulez-vous accepter cette présentation ?</p>
 
       <div style={{
         display: "flex",
